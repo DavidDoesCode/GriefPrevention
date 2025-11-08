@@ -1102,9 +1102,8 @@ public class GriefPrevention extends JavaPlugin
             PlayerData playerData = this.dataStore.getPlayerData(player.getUniqueId());
 
             //if he's at the claim count per player limit already and doesn't have permission to bypass, display an error message
-            if (GriefPrevention.instance.config_claims_maxClaimsPerPlayer > 0 &&
-                    !player.hasPermission("griefprevention.overrideclaimcountlimit") &&
-                    playerData.getClaims().size() >= GriefPrevention.instance.config_claims_maxClaimsPerPlayer)
+            int maxClaims = this.getMaxClaimsForPlayer(player);
+            if (maxClaims > 0 && playerData.getClaims().size() >= maxClaims)
             {
                 GriefPrevention.sendMessage(player, TextMode.Err, Messages.ClaimCreationFailedOverClaimCountLimit);
                 return true;
@@ -3982,5 +3981,55 @@ public class GriefPrevention extends JavaPlugin
             portalReturnTaskMap.put(player.getUniqueId(), task).cancel();
         else
             portalReturnTaskMap.put(player.getUniqueId(), task);
+    }
+
+    /**
+     * Gets the maximum number of claims a player can create.
+     * Checks for permission-based overrides in the format griefprevention.maxnumberofclaims.X
+     * where X is the maximum number of claims. If multiple permissions are found, uses the highest value.
+     * If no permission override is found, returns the configured default value.
+     *
+     * @param player the player to check
+     * @return the maximum number of claims allowed for this player, or 0 for unlimited
+     */
+    public int getMaxClaimsForPlayer(Player player)
+    {
+        // Start with the config default
+        int maxClaims = this.config_claims_maxClaimsPerPlayer;
+
+        // Check if player has bypass permission
+        if (player.hasPermission("griefprevention.overrideclaimcountlimit"))
+        {
+            return 0; // 0 means unlimited
+        }
+
+        // Check for permission-based overrides
+        // Format: griefprevention.maxnumberofclaims.X where X is the number
+        if (player.getEffectivePermissions() != null)
+        {
+            for (org.bukkit.permissions.PermissionAttachmentInfo permission : player.getEffectivePermissions())
+            {
+                if (permission.getValue() && permission.getPermission().startsWith("griefprevention.maxnumberofclaims."))
+                {
+                    try
+                    {
+                        String numberStr = permission.getPermission().substring("griefprevention.maxnumberofclaims.".length());
+                        int permissionValue = Integer.parseInt(numberStr);
+
+                        // Use the highest permission value found
+                        if (permissionValue > maxClaims)
+                        {
+                            maxClaims = permissionValue;
+                        }
+                    }
+                    catch (NumberFormatException ignored)
+                    {
+                        // Invalid permission format, skip it
+                    }
+                }
+            }
+        }
+
+        return maxClaims;
     }
 }

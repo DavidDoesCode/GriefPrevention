@@ -333,6 +333,9 @@ permissions:
     griefprevention.overrideclaimcountlimit:
         description: Allows players to create more claims than the limit specified by the config.
         default: op
+    griefprevention.maxnumberofclaims.*:
+        description: Sets a specific maximum number of claims for a player. Format griefprevention.maxnumberofclaims.X where X is the number of claims. If multiple permissions exist, the highest value is used.
+        default: false
     griefprevention.separate:
         description: Grants access to /separate and /unseparate.
         default: op
